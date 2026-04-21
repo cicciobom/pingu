@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Amore tra i Ghiacci - La Storia di Roberto e Giorgia</title>
+    <!-- Favicon procedurale -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐧</text></svg>">
+    <style>
+        body {
+            margin: 0; overflow: hidden; background-color: #111;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none; user-select: none; -webkit-user-select: none;
+        }
+
+        #game-container { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; }
+
+        /* --- SCHERMATE E UI --- */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 20; transition: opacity 1s ease-in-out; pointer-events: none;
+        }
+
+        /* Menu */
+        #main-menu {
+            background: linear-gradient(135deg, #56CCF2 0%, #2F80ED 100%);
+            z-index: 50; overflow: hidden; pointer-events: auto; transition: background 1s ease;
+        }
+
+        .snow-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;
+            background-image: 
+                radial-gradient(4px 4px at 100px 50px, #fff, transparent),
+                radial-gradient(6px 6px at 200px 150px, #fff, transparent),
+                radial-gradient(3px 3px at 300px 250px, #fff 50%, transparent),
+                radial-gradient(4px 4px at 400px 350px, #fff 50%, transparent);
+            background-size: 600px 600px; animation: snowAnim 15s linear infinite; opacity: 0.4;
+        }
+        @keyframes snowAnim { 0% { background-position: 0px 0px; } 100% { background-position: 600px 600px; } }
+
+        .menu-card {
+            padding: 50px; text-align: center; transform: translateY(0);
+            animation: floatUI 4s ease-in-out infinite; pointer-events: auto; z-index: 2;
+        }
+        @keyframes floatUI { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-15px); } }
+
+        .menu-card h1 {
+            font-size: 5rem; color: #ffffff; text-shadow: 0 0 20px #88ccff, 0 0 40px #0088ff; 
+            margin: 0 0 15px 0; font-weight: 900; letter-spacing: 3px;
+        }
+
+        .menu-card p { font-size: 1.8rem; margin-bottom: 30px; color: #e0f7fa; text-shadow: 0 2px 5px rgba(0,0,0,0.8); }
+
+        .btn {
+            background: linear-gradient(45deg, #0088ff, #00ffcc); color: #0f2027; border: 3px solid transparent;
+            padding: 20px 70px; font-size: 2.2rem; font-weight: 900; border-radius: 50px;
+            cursor: pointer; box-shadow: 0 10px 25px rgba(0, 136, 255, 0.5);
+            transition: all 0.3s ease; text-transform: uppercase; letter-spacing: 2px; margin: 10px;
+        }
+        .btn:hover { transform: scale(1.05) translateY(-5px); box-shadow: 0 15px 35px rgba(0, 255, 204, 0.6); color: white; }
+
+        .btn-icon {
+            background: rgba(0,0,0,0.3); border: 2px solid #fff; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            border-radius: 50%; width: 60px; height: 60px; font-size: 1.8rem; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            cursor: pointer; transition: all 0.3s ease; position: absolute; bottom: 30px; right: 30px; pointer-events: auto; backdrop-filter: blur(5px);
+        }
+        .btn-icon:hover { background: #fff; color: #0f2027; transform: rotate(90deg); }
+
+        /* Tasto Switch Giorno/Notte Rapido */
+        .theme-toggle-btn {
+            position: absolute; top: 30px; right: 30px;
+            background: rgba(0,0,0,0.4); border: 2px solid #88ccff; color: #fff;
+            border-radius: 50%; width: 60px; height: 60px; font-size: 1.8rem;
+            cursor: pointer; transition: all 0.3s ease; pointer-events: auto;
+            z-index: 60; display: flex; justify-content: center; align-items: center;
+            backdrop-filter: blur(5px); box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .theme-toggle-btn:hover { background: rgba(255,255,255,0.2); transform: scale(1.1); }
+
+        /* Modal Impostazioni */
+        #settings-modal {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
+            background: rgba(15, 32, 39, 0.95); backdrop-filter: blur(10px);
+            border: 2px solid #0088ff; border-radius: 20px; padding: 40px;
+            width: 80%; max-width: 500px; z-index: 100; display: none; opacity: 0;
+            transition: all 0.3s ease; text-align: center; color: white; pointer-events: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+        }
+        #settings-modal.show { display: block; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .setting-row { margin-bottom: 25px; text-align: left; }
+        .setting-row label { font-size: 1.2rem; font-weight: bold; color: #88ccff; display: block; margin-bottom: 10px; }
+        .setting-row input[type=range] { width: 100%; cursor: pointer; }
+        .setting-row select { width: 100%; padding: 10px; border-radius: 10px; background: #203a43; color: white; border: 1px solid #88ccff; font-size: 1.1rem; }
+        
+        .switch { position: relative; display: inline-block; width: 60px; height: 34px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #444; transition: .4s; border-radius: 34px; }
+        .slider:before { position: absolute; content: ""; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: #00ffcc; }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+        .btn-close {
+            background: #ff4444; color: white; border: none; padding: 10px 30px; font-size: 1.2rem;
+            border-radius: 20px; cursor: pointer; margin-top: 20px; transition: 0.3s;
+        }
+        .btn-close:hover { background: #ff0000; transform: scale(1.05); }
+
+        /* HUD Gioco */
+        #ui-layer { z-index: 10; display: none; justify-content: space-between; padding: 20px; box-sizing: border-box; }
+        .header-ui { text-align: center; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); pointer-events: none;}
+        .header-ui h1 { font-size: 2.5rem; margin: 0; -webkit-text-stroke: 1px white; }
+        .score-box {
+            position: absolute; top: 20px; left: 20px; background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px; border-radius: 20px; color: #0088ff; font-weight: bold; font-size: 1.5rem;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3); pointer-events: auto;
+        }
+        #giorgia-alert { color: #00ffcc; font-size: 1.8rem; font-weight: bold; text-shadow: 0 0 10px #0f2027; opacity: 0; transition: opacity 0.5s; }
+
+        /* Transizioni e Dialoghi */
+        #fade-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; opacity: 0; pointer-events: none; z-index: 30; transition: opacity 2s ease-in-out, background 2s;
+        }
+
+        #dialogue-box {
+            position: absolute; bottom: 50px; left: 50%; transform: translateX(-50%);
+            width: 80%; max-width: 600px; background: rgba(255,255,255,0.95);
+            border-radius: 20px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: none; z-index: 25; text-align: center; pointer-events: auto;
+            border: 5px solid #fff; transition: border-color 0.3s;
+        }
+        #speaker-name { font-weight: bold; font-size: 1.8rem; margin-bottom: 10px; transition: color 0.3s; }
+        #dialogue-text { font-size: 1.5rem; color: #333; }
+
+        .theme-roberto { border-color: #0088ff !important; }
+        .theme-roberto #speaker-name { color: #0088ff; }
+        .theme-giorgia { border-color: #9932CC !important; }
+        .theme-giorgia #speaker-name { color: #9932CC; }
+
+        /* Schermata di Completamento Finale */
+        #completion-screen { 
+            background: rgba(0,0,0,0.95); backdrop-filter: blur(5px); color: white; 
+            display: none; text-align: center; pointer-events: auto; 
+            z-index: 100;
+        }
+        .completion-content { transform: scale(0.8); opacity: 0; transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .completion-content.show { transform: scale(1); opacity: 1; }
+        
+        .comp-title { font-size: 5rem; color: #00ffcc; text-shadow: 0 0 30px #0088ff; margin-bottom: 10px; }
+        .comp-subtitle { font-size: 3.5rem; color: #ff69b4; text-shadow: 0 0 20px #ff1493; margin-top: 0; margin-bottom: 50px; }
+        .comp-btn { margin-top: 40px; }
+
+        /* Joystick */
+        #joystick-container { position: absolute; bottom: 40px; left: 40px; width: 120px; height: 120px; pointer-events: auto; display: none; }
+        #joystick-base { position: absolute; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.3); border: 3px solid rgba(255, 255, 255, 0.6); border-radius: 50%; box-sizing: border-box; box-shadow: inset 0 0 10px rgba(0,0,0,0.2); }
+        #joystick-knob { position: absolute; width: 50px; height: 50px; background: radial-gradient(circle, #0088ff, #00ffcc); border-radius: 50%; top: 50%; left: 50%; transform: translate(-50%, -50%); box-shadow: 0 4px 10px rgba(0,0,0,0.3); pointer-events: none; transition: transform 0.1s; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+    <!-- Pulsante Rapido Giorno/Notte -->
+    <button id="quick-theme-toggle" class="theme-toggle-btn" onclick="toggleThemeQuick()" title="Cambia Giorno/Notte">🌙</button>
+
+    <div id="game-container"></div>
+
+    <div id="main-menu" class="screen">
+        <div class="snow-bg"></div>
+        <div class="menu-card">
+            <h1>Amore tra i Ghiacci</h1>
+            <p>Una romantica avventura polare</p>
+            <button class="btn" onclick="startIntro()">Gioca</button>
+        </div>
+        <button class="btn-icon" onclick="openSettings()" title="Impostazioni">⚙️</button>
+    </div>
+
+    <!-- Modale Impostazioni -->
+    <div id="settings-modal">
+        <h2>Impostazioni Gioco</h2>
+        
+        <div class="setting-row">
+            <label>Tema Ambientale</label>
+            <select id="theme-select" onchange="updateSettings()">
+                <option value="day" selected>Giorno (Sole e Api)</option>
+                <option value="night">Notte (Luna e Lucciole)</option>
+            </select>
+        </div>
+
+        <div class="setting-row">
+            <label>Volume Audio</label>
+            <input type="range" id="vol-slider" min="0" max="1" step="0.1" value="0.5" oninput="updateSettings()">
+        </div>
+        
+        <div class="setting-row">
+            <label>Qualità Ombre</label>
+            <select id="shadow-select" onchange="updateSettings()">
+                <option value="512">Bassa (Veloce)</option>
+                <option value="1024">Media</option>
+                <option value="2048" selected>Alta (Dettagliata)</option>
+            </select>
+        </div>
+
+        <div class="setting-row" style="display: flex; justify-content: space-between; align-items: center;">
+            <label style="margin:0;">Raytracing (Materiali Realistici)</label>
+            <label class="switch">
+                <input type="checkbox" id="rt-toggle" checked onchange="updateSettings()">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <button class="btn-close" onclick="closeSettings()">Chiudi</button>
+    </div>
+
+    <div id="ui-layer" class="screen" style="opacity: 0;">
+        <div class="score-box">Cuori: <span id="score-display">0</span> / 10</div>
+        <div class="header-ui">
+            <h1>La Visione di Roberto</h1>
+            <p id="instruction-text" style="font-weight: bold; font-size: 1.2rem;">Segui le api e raccogli 10 cuori per trovare Giorgia!</p>
+            <div id="giorgia-alert">Giorgia è apparsa! Vai da lei!</div>
+        </div>
+        <div id="joystick-container"><div id="joystick-base"></div><div id="joystick-knob"></div></div>
+    </div>
+
+    <div id="dialogue-box" class="theme-roberto">
+        <div id="speaker-name">Roberto</div>
+        <div id="dialogue-text">...</div>
+    </div>
+
+    <div id="fade-overlay"></div>
+
+    <!-- Schermata di Completamento Finale -->
+    <div id="completion-screen" class="screen">
+        <div class="completion-content" id="comp-content">
+            <h1 class="comp-title">Hai completato il gioco!</h1>
+            <h2 class="comp-subtitle">Complimenti! 🎉</h2>
+            <button class="btn comp-btn" onclick="returnToMenu()">Torna alla Home</button>
+        </div>
+    </div>
+
+    <script>
+        // --- IMPOSTAZIONI GLOBALI ---
+        let gameSettings = {
+            theme: 'day', // Giorno come predefinito
+            volume: 0.5,
+            shadowMapSize: 2048,
+            raytracingOn: true
+        };
+
+        function openSettings() { document.getElementById('settings-modal').classList.add('show'); }
+        function closeSettings() { document.getElementById('settings-modal').classList.remove('show'); }
+        
+        function updateSettings() {
+            gameSettings.theme = document.getElementById('theme-select').value;
+            gameSettings.volume = parseFloat(document.getElementById('vol-slider').value);
+            gameSettings.shadowMapSize = parseInt(document.getElementById('shadow-select').value);
+            gameSettings.raytracingOn = document.getElementById('rt-toggle').checked;
+            
+            if(skyLight) {
+                skyLight.shadow.mapSize.width = gameSettings.shadowMapSize;
+                skyLight.shadow.mapSize.height = gameSettings.shadowMapSize;
+                skyLight.shadow.map = null; 
+            }
+            updateMaterialsForRT();
+            applyTheme();
+        }
+
+        // Funzione per il pulsante rapido Giorno/Notte in alto a destra
+        function toggleThemeQuick() {
+            gameSettings.theme = gameSettings.theme === 'day' ? 'night' : 'day';
+            document.getElementById('theme-select').value = gameSettings.theme;
+            applyTheme();
+        }
+
+        // --- GESTIONE TEMA (GIORNO / NOTTE) ---
+        function applyTheme() {
+            const isDay = gameSettings.theme === 'day';
+            
+            // Aggiorna il pulsante rapido
+            const toggleBtn = document.getElementById('quick-theme-toggle');
+            if (toggleBtn) toggleBtn.innerText = isDay ? '🌙' : '☀️';
+            
+            // Colori Cielo e Nebbia
+            const bgColor = isDay ? 0x87CEEB : 0x050510;
+            if (!scene.background) scene.background = new THREE.Color(bgColor);
+            else scene.background.setHex(bgColor);
+            
+            if (!scene.fog) scene.fog = new THREE.FogExp2(bgColor, 0.015);
+            else scene.fog.color.setHex(bgColor);
+            
+            // Illuminazione Globale
+            hemiLight.color.setHex(isDay ? 0xffffff : 0x444466);
+            hemiLight.groundColor.setHex(isDay ? 0xdddddd : 0x111122);
+            hemiLight.intensity = isDay ? 1.0 : 0.8;
+            
+            skyLight.color.setHex(isDay ? 0xfff5cc : 0xaaccff);
+            skyLight.intensity = isDay ? 2.5 : 2.5;
+
+            // Corpo Celeste (Sole o Luna)
+            if (celestialBody) {
+                celestialBody.material.color.setHex(isDay ? 0xffeebb : 0xffffff);
+                celestialBody.material.emissive.setHex(isDay ? 0xffcc00 : 0xaaccff);
+                celestialBody.material.emissiveIntensity = isDay ? 1.0 : 0.8;
+            }
+
+            // Spegni/Accendi Luci Città e Finestre
+            streetLights.forEach(l => l.intensity = isDay ? 0 : 3.5);
+            matLampBulb.emissiveIntensity = isDay ? 0 : 2;
+            matWindow.emissiveIntensity = isDay ? 0 : 0.8;
+
+            // Insetti: Di giorno Api (luce spenta), di notte Lucciole (luce accesa)
+            insects.forEach(ins => {
+                if (ins.userData.light) ins.userData.light.intensity = isDay ? 0 : 2.0;
+            });
+
+            // Colori UI Menu
+            const menu = document.getElementById('main-menu');
+            if (menu) {
+                menu.style.background = isDay 
+                    ? 'linear-gradient(135deg, #56CCF2 0%, #2F80ED 100%)' 
+                    : 'linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%)';
+            }
+            const instText = document.getElementById('instruction-text');
+            if(instText) instText.innerText = isDay ? "Segui le api e raccogli 10 cuori per trovare Giorgia!" : "Segui le lucciole e raccogli 10 cuori per trovare Giorgia!";
+        }
+
+        // --- AUDIO (Sintetizzatore 8-bit) ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playBeep(freq, type, duration, vol=0.1) {
+            if (!audioCtx) return;
+            const actualVol = vol * gameSettings.volume;
+            if (actualVol <= 0) return;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type; 
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.8, audioCtx.currentTime + duration);
+            
+            gain.gain.setValueAtTime(actualVol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playRobertoVoice() { playBeep(350, 'square', 0.15, 0.08); setTimeout(() => playBeep(350, 'square', 0.2, 0.08), 200); }
+        function playGiorgiaVoice() { playBeep(600, 'sine', 0.15, 0.08); setTimeout(() => playBeep(650, 'sine', 0.2, 0.08), 180); }
+        
+        function playPortalSound() {
+            if (!audioCtx) return;
+            const actualVol = 0.1 * gameSettings.volume;
+            if (actualVol <= 0) return;
+
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 1.5);
+            osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 3);
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(actualVol, audioCtx.currentTime + 0.5);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 3);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 3);
+        }
+
+        // --- VARIABILI GLOBALI ---
+        let scene, camera, renderer;
+        let roberto, giorgia;
+        let cityGroup, iceGroup; 
+        let hearts = [], obstacles = [], snowParticles = [];
+        let npcPenguins = [], insects = [], streetLights = []; 
+        let portal; 
+        let score = 0, waddleTime = 0;
+        let gameState = 'MENU', introPhase = 0, outroPhase = 0, cinematicTimer = 0;
+        let giantHeart; 
+        let skyLight, hemiLight, celestialBody;
+        
+        let moveVector = new THREE.Vector2(0, 0), joyVector = new THREE.Vector2(0, 0), velocity = new THREE.Vector2(0, 0);
+        const keys = { up: false, down: false, left: false, right: false };
+
+        // Materiali Dettagliati ("Raytracing")
+        const matBlack = new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: 0.3, clearcoat: 0.5 }); 
+        const matWhite = new THREE.MeshPhysicalMaterial({ color: 0xeeeeee, roughness: 0.4, clearcoat: 0.3 });
+        const matOrange = new THREE.MeshStandardMaterial({ color: 0xff8c00, roughness: 0.5 });
+        const matPink = new THREE.MeshStandardMaterial({ color: 0xff1493, emissive: 0xff69b4, emissiveIntensity: 0.5, roughness: 0.3, metalness: 0.2 });
+        
+        const matIce = new THREE.MeshPhysicalMaterial({ color: 0x88ccff, transparent: true, clearcoat: 1.0, clearcoatRoughness: 0.1 });
+        const matAsphalt = new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: 0.2, metalness: 0.5, clearcoat: 0.8, clearcoatRoughness: 0.2 }); 
+        const matSidewalk = new THREE.MeshPhysicalMaterial({ color: 0x222222, roughness: 0.6, metalness: 0.1 });
+        const matBuilding = new THREE.MeshPhysicalMaterial({ color: 0x2b2b3a, roughness: 0.6, metalness: 0.2, clearcoat: 0.3 });
+        const matBuildingBase = new THREE.MeshPhysicalMaterial({ color: 0x111115, roughness: 0.8 });
+        const matRoof = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.9 });
+        
+        // Materiali emissivi
+        const matWindow = new THREE.MeshStandardMaterial({ color: 0xffffaa, emissive: 0xffdd55, emissiveIntensity: 0.8 });
+        const matLampBulb = new THREE.MeshStandardMaterial({color: 0xffffff, emissive: 0xffaa00, emissiveIntensity: 2});
+        const matPortal = new THREE.MeshStandardMaterial({ color: 0x9932CC, emissive: 0xda70d6, emissiveIntensity: 1, transparent: true, opacity: 0.8});
+
+        window.onload = function() { 
+            init3D(); 
+            setupInput(); 
+            animate(); 
+        };
+
+        function updateMaterialsForRT() {
+            if(gameSettings.raytracingOn) {
+                matIce.transmission = 0.9; matIce.opacity = 1; matIce.roughness = 0.05; matIce.ior = 1.3; matIce.thickness = 2.0;
+                matAsphalt.clearcoat = 0.8; matAsphalt.metalness = 0.5;
+                matBuilding.clearcoat = 0.3; matBlack.clearcoat = 0.5;
+                renderer.physicallyCorrectLights = true;
+            } else {
+                matIce.transmission = 0; matIce.opacity = 0.85; matIce.roughness = 0.2;
+                matAsphalt.clearcoat = 0; matAsphalt.metalness = 0.1;
+                matBuilding.clearcoat = 0; matBlack.clearcoat = 0;
+                renderer.physicallyCorrectLights = false;
+            }
+            matIce.needsUpdate = true; matAsphalt.needsUpdate = true; matBuilding.needsUpdate = true; matBlack.needsUpdate = true;
+        }
+
+        function init3D() {
+            const container = document.getElementById('game-container');
+            scene = new THREE.Scene(); 
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            updateMaterialsForRT();
+
+            // Illuminazione Globale di Base
+            hemiLight = new THREE.HemisphereLight(0xffffff, 0xdddddd, 1.0); 
+            hemiLight.position.set(0, 50, 0); scene.add(hemiLight);
+            
+            skyLight = new THREE.DirectionalLight(0xfff5cc, 2.5); 
+            skyLight.position.set(-40, 60, -40); skyLight.castShadow = true;
+            skyLight.shadow.mapSize.width = gameSettings.shadowMapSize; skyLight.shadow.mapSize.height = gameSettings.shadowMapSize;
+            skyLight.shadow.camera.left = -35; skyLight.shadow.camera.right = 35; skyLight.shadow.camera.top = 35; skyLight.shadow.camera.bottom = -35;
+            skyLight.shadow.bias = -0.005;
+            scene.add(skyLight);
+
+            // Sole / Luna nel cielo
+            const cbMat = new THREE.MeshStandardMaterial({color: 0xffffff, emissive: 0xffcc00, emissiveIntensity: 1.0});
+            celestialBody = new THREE.Mesh(new THREE.SphereGeometry(8, 32, 32), cbMat);
+            celestialBody.position.set(-40, 60, -40);
+            scene.add(celestialBody);
+
+            cityGroup = new THREE.Group(); iceGroup = new THREE.Group();
+            scene.add(cityGroup); scene.add(iceGroup); iceGroup.visible = false; 
+
+            creaCitta(); creaLivelloGhiaccio();
+
+            roberto = creaPinguino(false); giorgia = creaPinguino(true);
+            scene.add(roberto); scene.add(giorgia);
+            
+            roberto.position.set(-10, 0.4, 0); roberto.rotation.y = Math.PI / 2;
+            giorgia.position.set(5, 0.4, 0); giorgia.rotation.y = -Math.PI / 2;
+
+            // Applica il Tema impostato di default
+            applyTheme();
+
+            window.addEventListener('resize', onWindowResize, false);
+        }
+
+        // --- GENERAZIONE ASSET PROCEDURALI ---
+
+        function creaPinguino(isGiorgia, isNPC = false) {
+            const group = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.7, 24, 24), matBlack);
+            body.position.y = 0.8; body.scale.set(1, 1.3, 0.9); body.castShadow = true; group.add(body);
+            const belly = new THREE.Mesh(new THREE.SphereGeometry(0.65, 24, 24), matWhite);
+            belly.position.set(0, 0.75, 0.15); belly.scale.set(0.9, 1.2, 0.8); group.add(belly);
+            const tail = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 8), matBlack);
+            tail.position.set(0, 0.3, -0.6); tail.rotation.x = -Math.PI / 4; group.add(tail);
+
+            const addEye = (x) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), matWhite); eye.position.set(x, 1.3, 0.55);
+                const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), new THREE.MeshBasicMaterial({color:0x000})); pupil.position.set(0, 0, 0.08); eye.add(pupil); group.add(eye);
+            };
+            addEye(0.25); addEye(-0.25);
+
+            const beak = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.4, 12), matOrange);
+            beak.position.set(0, 1.15, 0.7); beak.rotation.x = Math.PI / 2; group.add(beak);
+
+            const wingGeo = new THREE.SphereGeometry(0.3, 12, 12);
+            const wR = new THREE.Mesh(wingGeo, matBlack); wR.position.set(0.75, 0.8, 0); wR.scale.set(0.2, 1.2, 0.8); wR.rotation.z = -Math.PI/6; group.add(wR);
+            const wL = new THREE.Mesh(wingGeo, matBlack); wL.position.set(-0.75, 0.8, 0); wL.scale.set(0.2, 1.2, 0.8); wL.rotation.z = Math.PI/6; group.add(wL);
+
+            const footGeo = new THREE.SphereGeometry(0.25, 12, 12);
+            const fR = new THREE.Mesh(footGeo, matOrange); fR.position.set(0.3, 0.1, 0.3); fR.scale.set(1.2, 0.4, 1.5); fR.name = 'footR'; group.add(fR);
+            const fL = new THREE.Mesh(footGeo, matOrange); fL.position.set(-0.3, 0.1, 0.3); fL.scale.set(1.2, 0.4, 1.5); fL.name = 'footL'; group.add(fL);
+
+            if (isGiorgia && !isNPC) {
+                const bowGroup = new THREE.Group();
+                const b1 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.3, 8), matPink); b1.rotation.z = Math.PI/2; b1.position.x = 0.15;
+                const b2 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.3, 8), matPink); b2.rotation.z = -Math.PI/2; b2.position.x = -0.15;
+                const bc = new THREE.Mesh(new THREE.SphereGeometry(0.1), matPink);
+                bowGroup.add(b1, b2, bc); bowGroup.position.set(0, 1.6, 0.1); group.add(bowGroup);
+            } else if (isNPC) {
+                const colors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x800080];
+                const tie = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.5, 0.1), new THREE.MeshStandardMaterial({color: colors[Math.floor(Math.random()*colors.length)]}));
+                tie.position.set(0, 0.7, 0.5); group.add(tie);
+                group.scale.setScalar(0.85 + Math.random() * 0.3);
+            }
+
+            if (!isNPC) {
+                const auraColor = isGiorgia ? 0xff69b4 : 0x0088ff;
+                const auraLight = new THREE.PointLight(auraColor, 4.0, 30);
+                auraLight.position.set(0, 2.5, 0); 
+                group.add(auraLight);
+            }
+
+            const wrapper = new THREE.Group(); wrapper.add(group); return wrapper;
+        }
+
+        function creaInsetto() {
+            const g = new THREE.Group();
+            
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.4, 8), new THREE.MeshStandardMaterial({color: 0xffcc00})); 
+            body.rotation.z = Math.PI/2; g.add(body);
+            for(let j=-0.1; j<=0.1; j+=0.2) { 
+                const s = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 8), new THREE.MeshStandardMaterial({color: 0x111})); 
+                s.rotation.z = Math.PI/2; s.position.x = j; g.add(s); 
+            }
+            const wM = new THREE.MeshStandardMaterial({color: 0xffffff, transparent: true, opacity: 0.6, side: THREE.DoubleSide});
+            const w1 = new THREE.Mesh(new THREE.SphereGeometry(0.12), wM); w1.position.set(0, 0.15, 0.1); w1.scale.set(1, 0.2, 2); g.add(w1);
+            const w2 = new THREE.Mesh(new THREE.SphereGeometry(0.12), wM); w2.position.set(0, 0.15, -0.1); w2.scale.set(1, 0.2, 2); g.add(w2);
+            
+            const light = new THREE.PointLight(0xccff00, 2.0, 12); 
+            g.add(light);
+            
+            g.userData = { w1, w2, light };
+            return g;
+        }
+
+        function creaCitta() {
+            const road = new THREE.Mesh(new THREE.PlaneGeometry(100, 14), matAsphalt);
+            road.rotation.x = -Math.PI / 2; road.receiveShadow = true; cityGroup.add(road);
+
+            for(let i=-50; i<50; i+=4) {
+                const stripe = new THREE.Mesh(new THREE.PlaneGeometry(2, 0.2), new THREE.MeshStandardMaterial({color: 0xffffff}));
+                stripe.rotation.x = -Math.PI / 2; stripe.position.set(i, 0.01, 0); cityGroup.add(stripe);
+            }
+
+            const sidewalkGeo = new THREE.BoxGeometry(100, 0.4, 6);
+            const swBack = new THREE.Mesh(sidewalkGeo, matSidewalk); swBack.position.set(0, 0.2, -9); swBack.receiveShadow = true; cityGroup.add(swBack);
+            const swFront = new THREE.Mesh(sidewalkGeo, matSidewalk); swFront.position.set(0, 0.2, 9); swFront.receiveShadow = true; cityGroup.add(swFront);
+
+            for(let i=0; i<8; i++) {
+                const npc = creaPinguino(false, true);
+                npc.position.set((Math.random()-0.5)*40, 0.4, (Math.random() > 0.5 ? -8 : 8)); 
+                npc.userData = { speed: 0.02 + Math.random()*0.02, offset: Math.random()*100 };
+                cityGroup.add(npc); npcPenguins.push(npc);
+            }
+
+            for(let i = -50; i < 50; i+= 7) {
+                if (Math.random() > 0.85) continue; 
+                const h = 15 + Math.random() * 20;
+                const width = 5.5 + Math.random() * 1.5;
+                const depth = 5.5 + Math.random() * 1.5;
+                const bGroup = new THREE.Group();
+                
+                const base = new THREE.Mesh(new THREE.BoxGeometry(width, 3, depth), matBuildingBase);
+                base.position.y = 1.5; bGroup.add(base);
+
+                if(Math.random() > 0.2) {
+                    const storeWin = new THREE.Mesh(new THREE.PlaneGeometry(width-1, 1.5), matWindow);
+                    storeWin.position.set(0, 1.5, depth/2 + 0.01); bGroup.add(storeWin);
+                }
+                
+                const body = new THREE.Mesh(new THREE.BoxGeometry(width*0.95, h, depth*0.95), matBuilding);
+                body.position.y = 3 + h/2; body.castShadow = true; body.receiveShadow = true; bGroup.add(body);
+                
+                const roof = new THREE.Mesh(new THREE.BoxGeometry(width, 0.5, depth), matRoof);
+                roof.position.y = 3 + h; bGroup.add(roof);
+
+                for(let wy=5; wy<h+2; wy+=2.5) {
+                    for(let wx = -width/2 + 1; wx < width/2 - 0.5; wx += 1.5) {
+                        if(Math.random() > 0.4) {
+                            const win = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.2), matWindow);
+                            win.position.set(wx, wy, depth*0.95/2 + 0.01); bGroup.add(win);
+                        }
+                    }
+                }
+                bGroup.position.set(i, 0.4, -12 - depth/2); cityGroup.add(bGroup);
+
+                let buildingIndex = Math.round((i + 50) / 7);
+                if (buildingIndex % 2 === 0) { 
+                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6), new THREE.MeshStandardMaterial({color: 0x111}));
+                    post.position.set(i, 3, -6.5); post.castShadow = true;
+                    
+                    const head = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.2, 0.4), matLampBulb);
+                    head.position.set(i, 6, -5.8);
+                    
+                    const lightBulb = new THREE.PointLight(0xffdd88, 3.5, 40); 
+                    lightBulb.position.set(i, 5.8, -5.8);
+                    lightBulb.castShadow = true; lightBulb.shadow.bias = -0.005;
+                    
+                    cityGroup.add(post); cityGroup.add(head); cityGroup.add(lightBulb);
+                    streetLights.push(lightBulb);
+                }
+            }
+        }
+
+        function creaLivelloGhiaccio() {
+            while(iceGroup.children.length > 0){ iceGroup.remove(iceGroup.children[0]); }
+            obstacles = []; hearts = []; insects = []; snowParticles = [];
+
+            const iceP = new THREE.Mesh(new THREE.CylinderGeometry(25, 25, 1.5, 64), matIce);
+            iceP.position.y = -0.75; iceP.receiveShadow = true; iceGroup.add(iceP);
+            const sea = new THREE.Mesh(new THREE.CylinderGeometry(150, 150, 2, 32), new THREE.MeshStandardMaterial({ color: 0x002266, roughness: 0.1, metalness: 0.8 }));
+            sea.position.y = -1.5; sea.name = "sea"; iceGroup.add(sea);
+
+            for(let i=0; i<35; i++) {
+                const angle = (i/35) * Math.PI*2; const r = 22 + Math.random()*2;
+                const g = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.4, 1, 6), new THREE.MeshStandardMaterial({color: 0x5c4033})); trunk.position.y = 0.5; trunk.castShadow = true; g.add(trunk);
+                const matL = new THREE.MeshStandardMaterial({color: 0x2e8b57});
+                for(let j=0; j<3; j++) { const l = new THREE.Mesh(new THREE.ConeGeometry(1.5-(j*0.3), 2, 6), matL); l.position.y = 1.5+(j*0.8); l.castShadow = true; g.add(l); }
+                const s = new THREE.Mesh(new THREE.ConeGeometry(1.0, 0.8, 6), matWhite); s.position.y = 3.2; g.add(s);
+                g.position.set(Math.cos(angle)*r, 0, Math.sin(angle)*r); g.scale.setScalar(0.7 + Math.random()*0.6); g.rotation.y = Math.random()*Math.PI;
+                iceGroup.add(g);
+            }
+
+            for(let i=0; i<15; i++) {
+                const f = creaInsetto(); iceGroup.add(f); insects.push(f);
+            }
+
+            const obsGeo = new THREE.BoxGeometry(1, 1, 1);
+            for (let i = 0; i < 30; i++) {
+                const b = new THREE.Mesh(obsGeo, matIce);
+                b.scale.set(1.5+Math.random()*2, 1+Math.random()*3, 1.5+Math.random()*2);
+                
+                let px, pz, isValid = false, attempts = 0;
+                do {
+                    px = (Math.random()-0.5)*35; pz = (Math.random()-0.5)*40;
+                    let distC = Math.sqrt(px*px + pz*pz);
+                    if ((Math.abs(pz)>15 && Math.abs(px)<6) || distC > 22) { attempts++; continue; }
+                    
+                    let conflict = false;
+                    for(let obs of obstacles) {
+                        let d = Math.sqrt(Math.pow(px - obs.position.x, 2) + Math.pow(pz - obs.position.z, 2));
+                        let minD = Math.max(b.scale.x, b.scale.z)/2 + Math.max(obs.scale.x, obs.scale.z)/2 + 0.5;
+                        if(d < minD) { conflict = true; break; }
+                    }
+                    if(!conflict) isValid = true;
+                    attempts++;
+                } while(!isValid && attempts < 100);
+
+                if (isValid) {
+                    b.position.set(px, b.scale.y/2, pz); b.rotation.y = Math.random()*Math.PI;
+                    b.castShadow = true; b.receiveShadow = true;
+                    b.userData = Math.random()>0.7 ? { moving: true, speed: Math.random()*0.05+0.02, dir: Math.random()>0.5?1:-1, startX: px } : { moving: false };
+                    iceGroup.add(b); obstacles.push(b);
+                }
+            }
+
+            const shape = new THREE.Shape(); shape.moveTo(0,0.3); shape.bezierCurveTo(0.3,0.6,0.6,0.3,0,-0.4); shape.bezierCurveTo(-0.6,0.3,-0.3,0.6,0,0.3);
+            const heartGeo = new THREE.ExtrudeGeometry(shape, {depth:0.2, bevelEnabled:true, bevelSegments:2, steps:1, bevelSize:0.05, bevelThickness:0.05}); heartGeo.center();
+            
+            for(let i=0; i<18; i++) {
+                const h = new THREE.Mesh(heartGeo, matPink); 
+                h.scale.setScalar(0.8); 
+                let hx, hz; do { hx = (Math.random()-0.5)*30; hz = -18+Math.random()*36; } while (Math.sqrt(hx*hx + hz*hz) > 21);
+                h.position.set(hx, 1, hz); iceGroup.add(h); hearts.push(h);
+            }
+
+            const sGeo = new THREE.BufferGeometry(); const posArr = new Float32Array(1500);
+            for(let i=0; i<1500; i++) posArr[i] = (Math.random()-0.5)*60;
+            sGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+            const snow = new THREE.Points(sGeo, new THREE.PointsMaterial({ size: 0.3, color: 0xffffff, transparent: true, opacity: 0.8 }));
+            iceGroup.add(snow); snowParticles.push(snow);
+
+            // Applica nuovamente il tema in modo che le lucciole/api abbiano lo stato corretto
+            applyTheme(); 
+        }
+
+        // --- GESTIONE STATI E CINEMATICHE ---
+
+        window.startIntro = function() {
+            initAudio(); document.getElementById('main-menu').style.opacity = '0';
+            introPhase = 0; // Resetta la fase iniziale per i replay
+            outroPhase = 0;
+            if (giantHeart) { scene.remove(giantHeart); giantHeart = null; } // Pulisce il cuore se c'era
+            setTimeout(() => { document.getElementById('main-menu').style.display = 'none'; gameState = 'INTRO'; cinematicTimer = Date.now(); roberto.position.set(-15, 0.4, 0); }, 1000);
+        };
+
+        function showDialogue(name, text, duration, themeClass = "theme-roberto") {
+            const box = document.getElementById('dialogue-box');
+            box.className = themeClass; 
+            document.getElementById('speaker-name').innerText = name; 
+            document.getElementById('dialogue-text').innerText = text;
+            box.style.display = 'block'; setTimeout(() => { box.style.display = 'none'; }, duration);
+        }
+
+        function triggerGamePhase() {
+            const overlay = document.getElementById('fade-overlay');
+            overlay.style.background = 'white'; overlay.style.opacity = '1';
+            
+            setTimeout(() => {
+                cityGroup.visible = false; iceGroup.visible = true;
+                
+                roberto.position.set(0, 0, 18); roberto.rotation.y = Math.PI; 
+                giorgia.position.set(0, 0, -18); giorgia.rotation.y = Math.PI; giorgia.visible = false;
+
+                if (giantHeart) { scene.remove(giantHeart); giantHeart = null; }
+                if (portal) { scene.remove(portal); portal = null; }
+
+                camera.position.set(0, 8, 30);
+                gameState = 'GAME';
+                document.getElementById('ui-layer').style.display = 'flex';
+                setTimeout(() => document.getElementById('ui-layer').style.opacity = '1', 50);
+                overlay.style.opacity = '0';
+            }, 2000);
+        }
+
+        function triggerOutro() {
+            gameState = 'OUTRO'; outroPhase = 1; cinematicTimer = Date.now();
+            document.getElementById('ui-layer').style.opacity = '0'; setTimeout(() => document.getElementById('ui-layer').style.display = 'none', 1000);
+
+            velocity.set(0,0);
+            roberto.children[0].rotation.x = 0; roberto.children[0].rotation.z = 0;
+            roberto.getObjectByName('footR').rotation.x = 0; roberto.getObjectByName('footL').rotation.x = 0;
+
+            let targetAng = Math.atan2(roberto.position.x - giorgia.position.x, roberto.position.z - giorgia.position.z);
+            giorgia.userData.targetRotation = targetAng;
+            roberto.userData.targetRotation = Math.atan2(giorgia.position.x - roberto.position.x, giorgia.position.z - roberto.position.z);
+        }
+
+        function showCompletionScreen() {
+            const overlay = document.getElementById('fade-overlay');
+            overlay.style.background = 'black'; 
+            overlay.style.opacity = '1';
+
+            setTimeout(() => {
+                document.getElementById('completion-screen').style.display = 'flex';
+                setTimeout(() => {
+                    document.getElementById('comp-content').classList.add('show');
+                }, 100);
+            }, 2000);
+        }
+
+        window.returnToMenu = function() {
+            document.getElementById('completion-screen').style.display = 'none';
+            document.getElementById('comp-content').classList.remove('show');
+            document.getElementById('giorgia-alert').style.opacity = '0';
+            
+            score = 0; document.getElementById('score-display').innerText = score;
+            introPhase = 0; // Reset di sicurezza
+            outroPhase = 0; // Reset di sicurezza
+            
+            cityGroup.visible = true; iceGroup.visible = false;
+            
+            roberto.scale.set(1,1,1); giorgia.scale.set(1,1,1); 
+            roberto.position.set(-10, 0.4, 0); roberto.rotation.y = Math.PI / 2;
+            giorgia.position.set(5, 0.4, 0); giorgia.rotation.y = -Math.PI / 2;
+            roberto.visible = true; giorgia.visible = true; 
+            
+            creaLivelloGhiaccio(); 
+            
+            document.getElementById('fade-overlay').style.opacity = '0';
+            document.getElementById('main-menu').style.display = 'flex';
+            setTimeout(() => { document.getElementById('main-menu').style.opacity = '1'; }, 100);
+            
+            gameState = 'MENU';
+        };
+
+        function setupInput() {
+            if (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) document.getElementById('joystick-container').style.display = 'block';
+            window.addEventListener('keydown', (e) => { if(e.key==='ArrowUp'||e.key==='w') keys.up=true; if(e.key==='ArrowDown'||e.key==='s') keys.down=true; if(e.key==='ArrowLeft'||e.key==='a') keys.left=true; if(e.key==='ArrowRight'||e.key==='d') keys.right=true; });
+            window.addEventListener('keyup', (e) => { if(e.key==='ArrowUp'||e.key==='w') keys.up=false; if(e.key==='ArrowDown'||e.key==='s') keys.down=false; if(e.key==='ArrowLeft'||e.key==='a') keys.left=false; if(e.key==='ArrowRight'||e.key==='d') keys.right=false; });
+
+            const joyZone = document.getElementById('joystick-container'), joyKnob = document.getElementById('joystick-knob');
+            let joyActive = false, joyCenter = {x:0, y:0}; const maxRadius = 40;
+            joyZone.addEventListener('touchstart', (e)=>{ e.preventDefault(); joyActive=true; const r=joyZone.getBoundingClientRect(); joyCenter={x:r.left+r.width/2, y:r.top+r.height/2}; updateJoy(e.touches[0].clientX, e.touches[0].clientY); },{passive:false});
+            joyZone.addEventListener('touchmove', (e)=>{ e.preventDefault(); if(joyActive) updateJoy(e.touches[0].clientX, e.touches[0].clientY); },{passive:false});
+            const resetJoy = () => { joyActive=false; joyVector.set(0,0); joyKnob.style.transform='translate(-50%,-50%)'; };
+            joyZone.addEventListener('touchend', resetJoy); joyZone.addEventListener('touchcancel', resetJoy);
+
+            function updateJoy(cx, cy) {
+                let dx = cx - joyCenter.x, dy = cy - joyCenter.y; let d = Math.sqrt(dx*dx+dy*dy);
+                if(d>maxRadius) { dx*=(maxRadius/d); dy*=(maxRadius/d); }
+                joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; joyVector.set(dx/maxRadius, dy/maxRadius);
+            }
+        }
+
+        // --- GAME LOOP E LOGICHE ---
+
+        function lerpAngle(a, b, t) { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = Date.now() * 0.002;
+
+            if (gameState === 'MENU' || gameState === 'INTRO') {
+                npcPenguins.forEach(npc => {
+                    npc.position.x += Math.sin(time + npc.userData.offset) * npc.userData.speed;
+                    npc.rotation.y = Math.sin(time + npc.userData.offset) > 0 ? Math.PI/2 : -Math.PI/2;
+                    npc.children[0].rotation.z = Math.sin(time*10) * 0.15; 
+                });
+
+                if (gameState === 'MENU') {
+                    camera.position.set(0, 8, 25); camera.lookAt(0, 4, 0);
+                } else if (gameState === 'INTRO') {
+                    if (introPhase === 0) {
+                        roberto.position.x += 0.04; 
+                        const fR = roberto.getObjectByName('footR'); const fL = roberto.getObjectByName('footL');
+                        fR.rotation.x = Math.sin(time * 15) * 0.5; fL.rotation.x = -Math.sin(time * 15) * 0.5;
+                        roberto.children[0].rotation.z = Math.sin(time * 15) * 0.05; 
+                        
+                        camera.position.lerp(new THREE.Vector3(roberto.position.x - 4, 4, 10), 0.1); camera.lookAt(roberto.position.x + 2, 1, 0);
+                        if (roberto.position.x > 2.5) { 
+                            introPhase = 1; roberto.children[0].rotation.z = 0; fR.rotation.x=0; fL.rotation.x=0; playRobertoVoice();
+                            showDialogue("Roberto", "Noot noot...? (Che pinguina stupenda...)", 3000, "theme-roberto");
+                            setTimeout(() => {
+                                const geo = new THREE.ExtrudeGeometry(new THREE.Shape().moveTo(0,0.3).bezierCurveTo(0.3,0.6,0.6,0.3,0,-0.4).bezierCurveTo(-0.6,0.3,-0.3,0.6,0,0.3), {depth:0.2, bevelEnabled:true, bevelSegments:2, steps:1, bevelSize:0.05, bevelThickness:0.05}); geo.center();
+                                giantHeart = new THREE.Mesh(geo, matPink); giantHeart.position.set(3.5, 3.5, 0); giantHeart.scale.set(1.5,1.5,1.5);
+                                scene.add(giantHeart); playGiorgiaVoice(); introPhase = 2;
+                            }, 2000);
+                            setTimeout(triggerGamePhase, 4000);
+                        }
+                    } else if (introPhase === 2 && giantHeart) {
+                        giantHeart.position.y += Math.sin(time * 2) * 0.02; giantHeart.rotation.y += 0.05; giantHeart.scale.multiplyScalar(1.01); 
+                    }
+                }
+            }
+            else if (gameState === 'GAME') {
+                gestisciMovimentoGhiaccio(time);
+                gestisciCollisioniGhiaccio();
+                animaAmbienteGhiaccio(time);
+
+                const idealPos = new THREE.Vector3(roberto.position.x, roberto.position.y + 8, roberto.position.z + 12);
+                camera.position.lerp(idealPos, 0.08); camera.lookAt(roberto.position);
+            }
+            else if (gameState === 'OUTRO') {
+                const phaseTime = Date.now() - cinematicTimer;
+                
+                const midX = (roberto.position.x + giorgia.position.x)/2;
+                const midZ = (roberto.position.z + giorgia.position.z)/2;
+                const idealPos = new THREE.Vector3(midX + 5, 2.5, midZ + 5);
+                camera.position.lerp(idealPos, 0.05); camera.lookAt(midX, 1, midZ);
+
+                if (outroPhase === 1) { 
+                    giorgia.rotation.y = lerpAngle(giorgia.rotation.y, giorgia.userData.targetRotation, 0.05);
+                    roberto.rotation.y = lerpAngle(roberto.rotation.y, roberto.userData.targetRotation, 0.05);
+                    if (phaseTime > 2000) {
+                        outroPhase = 2; cinematicTimer = Date.now();
+                        playRobertoVoice(); showDialogue("Roberto", "Noot noot! 💕\n(Ti ho raggiunta!)", 3000, "theme-roberto");
+                    }
+                }
+                else if (outroPhase === 2) {
+                    if (phaseTime > 3500) {
+                        outroPhase = 3; cinematicTimer = Date.now();
+                        playGiorgiaVoice(); 
+                        showDialogue("Giorgia", "Squeak! ✨\n(Insieme per sempre!)", 3000, "theme-giorgia");
+                    }
+                }
+                else if (outroPhase === 3) {
+                    giorgia.position.y = Math.abs(Math.sin(time*10))*0.5; 
+                    if (phaseTime > 3500) {
+                        outroPhase = 4; cinematicTimer = Date.now();
+                        giorgia.position.y = 0;
+                        portal = new THREE.Mesh(new THREE.TorusGeometry(2, 0.3, 16, 100), matPortal);
+                        portal.position.set(midX, 1.5, midZ - 3); portal.scale.set(0,0,0); 
+                        
+                        const pLight = new THREE.PointLight(0xda70d6, 4.0, 30);
+                        portal.add(pLight);
+                        
+                        scene.add(portal); playPortalSound(); 
+                    }
+                }
+                else if (outroPhase === 4) {
+                    if (portal.scale.x < 1) portal.scale.addScalar(0.02);
+                    portal.rotation.z += 0.1; portal.rotation.x = Math.sin(time*2)*0.2;
+                    
+                    let robertoAngleToPortal = Math.atan2(portal.position.x - roberto.position.x, portal.position.z - roberto.position.z);
+                    let giorgiaAngleToPortal = Math.atan2(portal.position.x - giorgia.position.x, portal.position.z - giorgia.position.z);
+                    
+                    roberto.rotation.y = lerpAngle(roberto.rotation.y, robertoAngleToPortal, 0.1);
+                    giorgia.rotation.y = lerpAngle(giorgia.rotation.y, giorgiaAngleToPortal, 0.1);
+                    
+                    if (phaseTime > 2500) { outroPhase = 5; cinematicTimer = Date.now(); }
+                }
+                else if (outroPhase === 5) {
+                    portal.rotation.z += 0.2;
+                    roberto.position.lerp(portal.position, 0.05); giorgia.position.lerp(portal.position, 0.05);
+                    roberto.scale.multiplyScalar(0.95); giorgia.scale.multiplyScalar(0.95);
+                    if (roberto.scale.x < 0.05) {
+                        roberto.visible = false; giorgia.visible = false;
+                        portal.scale.multiplyScalar(0.85); 
+                        if (portal.scale.x < 0.05 && outroPhase === 5) { 
+                            outroPhase = 6; 
+                            portal.visible = false;
+                            showCompletionScreen(); 
+                        }
+                    }
+                }
+                animaAmbienteGhiaccio(time); 
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // --- FISICA E ANIMAZIONI ZAMPINE ---
+
+        function gestisciMovimentoGhiaccio(time) {
+            const oldPos = roberto.position.clone(); moveVector.set(0, 0);
+
+            if (keys.up) moveVector.y -= 1; if (keys.down) moveVector.y += 1;
+            if (keys.left) moveVector.x -= 1; if (keys.right) moveVector.x += 1;
+            if (moveVector.lengthSq() > 0) moveVector.normalize();
+            if (joyVector.lengthSq() > 0.05) moveVector.copy(joyVector);
+
+            const accel = 0.015; const friction = 0.94; const maxSpeed = 0.25; 
+            if (moveVector.lengthSq() > 0) { velocity.x += moveVector.x * accel; velocity.y += moveVector.y * accel; }
+            velocity.multiplyScalar(friction);
+            if (velocity.length() > maxSpeed) velocity.normalize().multiplyScalar(maxSpeed);
+
+            const speed = velocity.length();
+            const fR = roberto.getObjectByName('footR'), fL = roberto.getObjectByName('footL');
+
+            if (speed > 0.005) {
+                roberto.position.x += velocity.x; roberto.position.z += velocity.y;
+                roberto.rotation.y = lerpAngle(roberto.rotation.y, Math.atan2(velocity.x, velocity.y), 0.15);
+                waddleTime += speed * 4; 
+                roberto.children[0].rotation.z = Math.sin(waddleTime) * 0.05; 
+                roberto.children[0].rotation.x = speed * 1.0; 
+                fR.rotation.x = Math.sin(waddleTime) * 0.8; fL.rotation.x = -Math.sin(waddleTime) * 0.8; 
+            } else {
+                roberto.children[0].rotation.z = lerpAngle(roberto.children[0].rotation.z, 0, 0.2); 
+                roberto.children[0].rotation.x = lerpAngle(roberto.children[0].rotation.x, 0, 0.2);
+                fR.rotation.x = lerpAngle(fR.rotation.x, 0, 0.2); fL.rotation.x = lerpAngle(fL.rotation.x, 0, 0.2);
+            }
+
+            if (Math.sqrt(roberto.position.x**2 + roberto.position.z**2) > 24) {
+                roberto.position.copy(oldPos); velocity.multiplyScalar(-0.5); 
+            }
+        }
+
+        function gestisciCollisioniGhiaccio() {
+            const pos = roberto.position;
+            for (let obs of obstacles) {
+                const radius = Math.max(obs.scale.x, obs.scale.z) / 2 + 0.5; 
+                if (Math.sqrt((pos.x-obs.position.x)**2 + (pos.z-obs.position.z)**2) < radius) {
+                    const angle = Math.atan2(pos.z - obs.position.z, pos.x - obs.position.x);
+                    roberto.position.x = obs.position.x + Math.cos(angle) * (radius + 0.1);
+                    roberto.position.z = obs.position.z + Math.sin(angle) * (radius + 0.1);
+                    velocity.multiplyScalar(0.4);
+                }
+            }
+
+            for (let i = hearts.length - 1; i >= 0; i--) {
+                if (pos.distanceTo(hearts[i].position) < 1.8) {
+                    iceGroup.remove(hearts[i]); hearts.splice(i, 1);
+                    score++; document.getElementById('score-display').innerText = score;
+                    playBeep(800, 'sine', 0.1); 
+                }
+            }
+
+            if (score >= 10 && !giorgia.visible) {
+                giorgia.visible = true; playGiorgiaVoice();
+                document.getElementById('giorgia-alert').style.opacity = '1';
+                setTimeout(() => { document.getElementById('giorgia-alert').style.opacity = '0'; }, 3000);
+            }
+
+            if (giorgia.visible && pos.distanceTo(giorgia.position) < 2.5) triggerOutro();
+        }
+
+        function animaAmbienteGhiaccio(time) {
+            hearts.forEach((h, i) => { h.rotation.y += 0.03; h.position.y = 1 + Math.sin(time*5 + i) * 0.3; });
+            if(gameState !== 'OUTRO' && giorgia.visible) giorgia.children[0].rotation.z = Math.sin(time*5) * 0.1;
+
+            insects.forEach((ins, i) => {
+                const speed = 0.3; 
+                const angle = time * speed + (i * (Math.PI * 2 / insects.length)); 
+                const r = 24.5 + Math.sin(time*2 + i)*1.5; 
+                ins.position.set(Math.cos(angle) * r, 2 + Math.sin(time*3 + i)*1.5, Math.sin(angle) * r);
+                ins.rotation.y = -angle; 
+                ins.userData.w1.rotation.x = Math.sin(time*40) * 0.8; 
+                ins.userData.w2.rotation.x = -Math.sin(time*40) * 0.8;
+            });
+
+            obstacles.forEach((obs, idx) => {
+                if (obs.userData.moving) {
+                    obs.position.x += obs.userData.speed * obs.userData.dir;
+                    if (Math.abs(obs.position.x - obs.userData.startX) > 4) obs.userData.dir *= -1;
+                    
+                    for(let j=0; j<obstacles.length; j++) {
+                        if(idx === j) continue;
+                        let other = obstacles[j];
+                        let dist = Math.sqrt(Math.pow(obs.position.x - other.position.x, 2) + Math.pow(obs.position.z - other.position.z, 2));
+                        let minD = Math.max(obs.scale.x, obs.scale.z)/2 + Math.max(other.scale.x, other.scale.z)/2 + 0.5;
+                        if(dist < minD) {
+                            obs.userData.dir *= -1;
+                            obs.position.x += obs.userData.speed * obs.userData.dir * 2;
+                        }
+                    }
+                }
+            });
+
+            if(snowParticles.length > 0) {
+                const pos = snowParticles[0].geometry.attributes.position.array;
+                for(let i=1; i<pos.length; i+=3) { pos[i] -= 0.1; if (pos[i] < -2) pos[i] = 20; }
+                snowParticles[0].geometry.attributes.position.needsUpdate = true;
+            }
+
+            const sea = iceGroup.getObjectByName("sea");
+            if (sea) sea.position.y = -1.5 + Math.sin(time * 2) * 0.15;
+        }
+
+        function onWindowResize() { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); }
+    </script>
+</body>
+</html>
